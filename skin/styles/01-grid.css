@@ -1,0 +1,143 @@
+/* 一覧（マソンリー）。セルの位置と大きさは 01-grid.js が決める */
+.pv-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.pv-canvas {
+  position: relative;
+  width: 100%;
+}
+
+.pv-cell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--skin-bg-surface);
+  cursor: pointer;
+  /* 選んだ枠は外側に描く（画像の端を隠さない） */
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+.pv-cell img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+.pv-cell:hover { outline-color: color-mix(in srgb, var(--skin-text-primary) 28%, transparent); }
+.pv-cell--selected,
+.pv-cell--selected:hover { outline-color: var(--skin-accent); }
+
+/* まだ読み込んでいない所は形だけ */
+.pv-cell--empty {
+  cursor: default;
+  background: color-mix(in srgb, var(--skin-text-primary) 5%, transparent);
+}
+.pv-cell--empty:hover { outline-color: transparent; }
+
+/* 不在（ドライブが外れている・ファイルが無い）の画像は沈めて、理由を出す */
+.pv-cell--absent img { opacity: 0.35; filter: grayscale(1); }
+.pv-cell__badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.66);
+  color: #fff;
+  font-size: 11px;
+}
+
+/* 詳細の画面。一覧の上に重ねる */
+.pv-detail {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  background: var(--skin-bg-base);
+}
+.pv-detail__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--pv-line);
+}
+.pv-detail__pos {
+  margin-right: auto;
+  padding-left: 6px;
+  color: var(--skin-text-secondary);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.pv-detail__image {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+/* 枠いっぱいに合わせる。大きな画像ができるまでは一覧と同じ小さな画像を出すので、max-width だけだと
+   その小ささのまま出て、差し替わったときに大きくなる（大きさが跳ねる）。枠の大きさで決めておけば跳ねない */
+.pv-detail__image img {
+  position: absolute;
+  inset: 18px;
+  width: calc(100% - 36px);
+  height: calc(100% - 36px);
+  object-fit: contain;
+  user-select: none;
+}
+/* 元の画像は読み終わるまで隠す（下のサムネイルが見えている）。読めたら重ねて出す */
+.pv-detail__full {
+  opacity: 0;
+}
+.pv-detail__full--loaded {
+  opacity: 1;
+}
+
+/* 画像の左右の、丸い前後のボタン。画像に重ねるので、どの明るさの画像の上でも見えるよう暗い面にする */
+.pv-detail__nav {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background 0.12s, opacity 0.12s;
+}
+.pv-detail__nav svg {
+  width: 20px;
+  height: 20px;
+}
+.pv-detail__nav--prev { left: 22px; }
+.pv-detail__nav--next { right: 22px; }
+.pv-detail__nav:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.7);
+}
+.pv-detail__nav:focus-visible {
+  outline: 2px solid var(--skin-accent);
+  outline-offset: 2px;
+}
+/* 端では出さない（押せないボタンを見せない） */
+.pv-detail__nav:disabled {
+  opacity: 0;
+  pointer-events: none;
+}

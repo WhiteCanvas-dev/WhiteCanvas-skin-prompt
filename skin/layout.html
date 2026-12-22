@@ -1,0 +1,189 @@
+<div class="pv-root" :style="rootStyle" tabindex="-1" @keydown="onKey($event)" @vue:mounted="mountRoot($event.el)">
+
+  <tool-bar class="pv-bar">
+    <template v-slot:start>
+      <!-- バーガーはコアの部品。アイコンパネルを左端に固定する設定のときは自分で消える -->
+      <icon-rail-toggle />
+    </template>
+    <template v-slot:center>
+      <search-bar />
+    </template>
+    <!-- 並び替え・フィルターはコアの部品（タブの検索状態を変え、下の一覧もそれに従う） -->
+    <template v-slot:end>
+      <!-- サムネイルの大きさ（一覧の列の数）。詳細の画面では一覧が見えないので出さない -->
+      <label v-show="!detail.open" class="pv-size" :title="t('promptview.size.title')">
+        <svg class="pv-size__icon pv-size__icon--small" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="6" height="6" rx="1.2" fill="currentColor"/></svg>
+        <input class="pv-size__range" type="range" data-act="thumb-size" :min="SIZE_MIN" :max="SIZE_MAX" step="1" :value="sizeStep" :aria-label="t('promptview.size.title')" @input="onSizeInput($event)" @change="onSizeChange()" />
+        <svg class="pv-size__icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2" fill="currentColor"/></svg>
+      </label>
+      <label v-show="!detail.open" class="pv-size pv-size--gap" :title="t('promptview.gap.title')">
+        <svg class="pv-size__icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="5" height="10" rx="1" fill="currentColor"/><rect x="9" y="3" width="5" height="10" rx="1" fill="currentColor"/></svg>
+        <input class="pv-size__range pv-size__range--gap" type="range" data-act="gap" :min="GAP_MIN" :max="GAP_MAX" :step="GAP_STEP" :value="gap" :aria-label="t('promptview.gap.title')" @input="onGapInput($event)" @change="onSizeChange()" />
+        <span class="pv-size__value">{{ gap }}</span>
+      </label>
+      <sort-button />
+      <filter-panel />
+    </template>
+  </tool-bar>
+
+  <div class="pv-main">
+    <div class="pv-stage">
+      <media-provider class="pv-provider">
+        <template v-slot:default="{ items, totalCount, loading, error, requestItemRange }">
+          <div
+            class="pv-body"
+            @vue:mounted="bindProvider(items, totalCount, requestItemRange)"
+            @vue:updated="bindProvider(items, totalCount, requestItemRange)"
+          >
+            <div v-if="loading" class="pv-message">{{ t('promptview.loading') }}</div>
+            <div v-else-if="error" class="pv-message pv-message--error">{{ error }}</div>
+            <div v-else-if="totalCount === 0" class="pv-message" data-act="empty">{{ t('promptview.empty') }}</div>
+            <div v-else class="pv-scroll" data-act="scroll" @vue:mounted="mountScroll($event.el)" @scroll.passive="onScroll()">
+              <div class="pv-canvas" :style="{ height: totalH + 'px' }">
+                <div
+                  v-for="cell in cells"
+                  :key="cell.id || ('n' + cell.index)"
+                  class="pv-cell"
+                  :class="{ 'pv-cell--selected': cell.index === selected, 'pv-cell--absent': !!cell.absent, 'pv-cell--empty': !cell.item }"
+                  :style="{ transform: 'translate(' + cell.x + 'px,' + cell.y + 'px)', width: cell.w + 'px', height: cell.h + 'px' }"
+                  :data-index="cell.index"
+                  :data-media-id="cell.id"
+                  data-act="cell"
+                  @click="onCellClick(cell)"
+                  @dblclick="onCellDblClick(cell)"
+                  @contextmenu.prevent="onCellContextMenu(cell, $event)"
+                >
+                  <template v-if="cell.item">
+                    <img :src="thumbSrc(cell.id)" alt="" loading="lazy" draggable="false" />
+                    <span v-if="cell.absent" class="pv-cell__badge">{{ cell.absentLabel }}</span>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </media-provider>
+
+      <!-- 詳細の画面。一覧の上に重ねる（一覧は下で選択の位置に付いてくる） -->
+      <div v-if="detail.open" class="pv-detail" data-act="detail">
+        <div class="pv-detail__head">
+          <button class="pv-btn" data-act="detail-back" @click="closeDetail()">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            {{ t('promptview.detail.back') }}
+          </button>
+          <span class="pv-detail__pos">{{ detailPosition }}</span>
+          <button class="pv-btn" data-act="detail-viewer" :disabled="!selectedItem || !!selectedAbsent" @click="openInViewer()">{{ t('promptview.detail.openViewer') }}</button>
+        </div>
+        <div class="pv-detail__image" data-act="detail-image" @dblclick="openInViewer()">
+          <img v-if="selectedId" :key="'t' + selectedId" class="pv-detail__thumb" :src="detailThumbSrc" alt="" draggable="false" />
+          <img v-if="detailSrc" :key="'f' + selectedId" class="pv-detail__full" :class="{ 'pv-detail__full--loaded': fullLoadedId === selectedId }" data-act="detail-full" :src="detailSrc" alt="" draggable="false" @load="onFullLoad(selectedId)" />
+          <button class="pv-detail__nav pv-detail__nav--prev" data-act="detail-prev" :disabled="selected <= 0" :title="t('promptview.detail.prev')" :aria-label="t('promptview.detail.prev')" @click.stop="stepDetail(-1)" @dblclick.stop>
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="pv-detail__nav pv-detail__nav--next" data-act="detail-next" :disabled="selected >= provTotal - 1" :title="t('promptview.detail.next')" :aria-label="t('promptview.detail.next')" @click.stop="stepDetail(1)" @dblclick.stop>
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右の欄: 選んだ 1 枚のプロンプトと生成の情報 -->
+    <aside class="pv-reader" data-act="reader" :aria-label="t('promptview.reader.label')">
+      <div v-if="!selectedItem" class="pv-reader__empty" data-act="reader-empty">{{ t('promptview.reader.pick') }}</div>
+
+      <template v-else>
+        <header class="pv-reader__head">
+          <div class="pv-reader__name" :title="selectedItem.filename">{{ selectedItem.filename }}</div>
+          <div class="pv-reader__sub">
+            <span v-if="view.size">{{ view.size }}</span>
+            <span v-if="view.fileSize">{{ view.fileSize }}</span>
+            <span v-if="view.mtime" data-act="mtime" :title="t('promptview.reader.mtime')">{{ view.mtime }}</span>
+            <span v-if="view.generator" class="pv-reader__gen" data-act="generator">{{ view.generator }}</span>
+          </div>
+        </header>
+
+        <div v-if="reader.loading" class="pv-reader__empty">{{ t('promptview.loading') }}</div>
+        <div v-else-if="reader.failed" class="pv-reader__empty pv-reader__empty--error" data-act="reader-error">{{ t('promptview.reader.failed') }}</div>
+        <div v-else-if="!view.hasMeta" class="pv-reader__empty" data-act="no-meta">
+          {{ t('promptview.reader.noMeta') }}
+          <div class="pv-reader__hint">{{ t('promptview.reader.noMetaHint') }}</div>
+        </div>
+
+        <div v-else class="pv-reader__body">
+          <!-- 要点の帯: モデル名を見出しに、数値はタイル、ほかは小さな行、LoRA は重みの棒つき -->
+          <section v-if="showParams && (view.params.length > 0 || view.loras.length > 0)" class="pv-spec" data-act="params" :aria-label="t('promptview.reader.params')">
+            <div class="pv-spec__top">
+              <div class="pv-spec__model">
+                <button v-if="view.model" class="pv-spec__model-name" data-act="filter-model" :title="t('promptview.reader.filterModel')" @click="filterByModel()">
+                  <span>{{ view.model }}</span>
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 3.5h11l-4.2 5v4l-2.6 1.2V8.5z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+                </button>
+                <span v-if="view.modelHash" class="pv-spec__hash" :title="t('promptview.param.modelHash')">{{ view.modelHash }}</span>
+              </div>
+              <button class="pv-copy" :class="{ 'pv-copy--done': copied === 'all' }" data-act="copy-all" :title="t('promptview.copyAllHint')" @click="copy('all')">
+                {{ copied === 'all' ? t('promptview.copied') : t('promptview.copyAll') }}
+              </button>
+            </div>
+            <div v-if="view.tiles.length > 0" class="pv-spec__tiles">
+              <template v-for="tile in view.tiles" :key="tile.key">
+                <button v-if="tile.action === 'seed'" class="pv-tile pv-tile--seed" :class="{ 'pv-tile--done': copied === 'seed' }" data-act="copy-seed" :title="t('promptview.reader.copySeed')" @click="copy('seed')">
+                  <span class="pv-tile__value">{{ tile.value }}</span>
+                  <span class="pv-tile__label">{{ copied === 'seed' ? t('promptview.copied') : tile.label }}</span>
+                </button>
+                <div v-else class="pv-tile">
+                  <span class="pv-tile__value">{{ tile.value }}</span>
+                  <span class="pv-tile__label">{{ tile.label }}</span>
+                </div>
+              </template>
+            </div>
+            <dl v-if="view.details.length > 0" class="pv-params pv-spec__details">
+              <template v-for="p in view.details" :key="p.key">
+                <dt>{{ p.label }}</dt>
+                <dd>{{ p.value }}</dd>
+              </template>
+            </dl>
+            <ul v-if="view.loras.length > 0" class="pv-loras" data-act="loras">
+              <li v-for="l in view.loras" :key="l.kind + l.name">
+                <span class="pv-loras__kind">{{ l.kind }}</span>
+                <span class="pv-loras__name" :title="l.name">{{ l.name }}</span>
+                <span v-if="l.weight !== null" class="pv-loras__bar" aria-hidden="true"><span :style="{ width: l.bar + '%' }"></span></span>
+                <span v-if="l.weight !== null" class="pv-loras__weight">{{ l.weight }}</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- プロンプトの出し方。デフォルト表示の右パネルと同じく、プロンプトとネガティブをまとめて切り替える -->
+          <div v-if="view.positive.length > 0 || view.negative.length > 0" class="pv-mode" role="tablist" :aria-label="t('promptview.mode.label')">
+            <button class="pv-mode__tab" :class="{ 'pv-mode__tab--on': promptMode === 'tags' }" role="tab" :aria-selected="promptMode === 'tags'" data-act="mode-tags" @click="setPromptMode('tags')">{{ t('promptview.mode.tags') }}</button>
+            <button class="pv-mode__tab" :class="{ 'pv-mode__tab--on': promptMode === 'text' }" role="tab" :aria-selected="promptMode === 'text'" data-act="mode-text" @click="setPromptMode('text')">{{ t('promptview.mode.text') }}</button>
+          </div>
+
+          <section v-if="view.positive.length > 0" class="pv-block" data-act="positive">
+            <div class="pv-block__head">
+              <h2>{{ t('promptview.reader.positive') }}</h2>
+              <button class="pv-copy" :class="{ 'pv-copy--done': copied === 'positive' }" data-act="copy-positive" @click="copy('positive')">
+                {{ copied === 'positive' ? t('promptview.copied') : t('promptview.copy') }}
+              </button>
+            </div>
+            <div v-if="promptMode === 'tags'" class="pv-prompt pv-tags" data-act="positive-text"><span v-for="tag in view.positive" :key="tag.key" :class="['pv-tag', tag.kind ? 'pv-tag--' + tag.kind : '', { 'pv-tag--copied': copied === 'tag:pos:' + tag.key }]" :data-tag="tag.tag" :title="copied === 'tag:pos:' + tag.key ? t('promptview.tag.copied') : t('promptview.tag.copy')" @click="copyTag('pos', tag)"><span v-for="(part, pi) in tag.parts" :key="pi" :class="part.mark ? 'pv-tag__' + part.mark : null">{{ part.text }}</span></span></div>
+            <p v-else class="pv-prompt pv-source" data-act="positive-source">{{ view.positiveText }}</p>
+          </section>
+
+          <section v-if="showNegative && view.negative.length > 0" class="pv-block pv-block--negative" data-act="negative">
+            <div class="pv-block__head">
+              <h2>{{ t('promptview.reader.negative') }}</h2>
+              <button class="pv-copy" :class="{ 'pv-copy--done': copied === 'negative' }" data-act="copy-negative" @click="copy('negative')">
+                {{ copied === 'negative' ? t('promptview.copied') : t('promptview.copy') }}
+              </button>
+            </div>
+            <div v-if="promptMode === 'tags'" class="pv-prompt pv-tags" data-act="negative-text"><span v-for="tag in view.negative" :key="tag.key" :class="['pv-tag', tag.kind ? 'pv-tag--' + tag.kind : '', { 'pv-tag--copied': copied === 'tag:neg:' + tag.key }]" :data-tag="tag.tag" :title="copied === 'tag:neg:' + tag.key ? t('promptview.tag.copied') : t('promptview.tag.copy')" @click="copyTag('neg', tag)"><span v-for="(part, pi) in tag.parts" :key="pi" :class="part.mark ? 'pv-tag__' + part.mark : null">{{ part.text }}</span></span></div>
+            <p v-else class="pv-prompt pv-source" data-act="negative-source">{{ view.negativeText }}</p>
+          </section>
+
+        </div>
+      </template>
+    </aside>
+  </div>
+
+  <div v-if="notice" class="pv-notice" data-act="notice" role="status">{{ notice }}</div>
+</div>

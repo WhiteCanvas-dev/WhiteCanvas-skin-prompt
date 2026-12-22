@@ -1,0 +1,157 @@
+html, body, #app {
+  height: 100%;
+  margin: 0;
+}
+
+.pv-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--skin-bg-base);
+  color: var(--skin-text-primary);
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Yu Gothic UI', 'Hiragino Sans', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  outline: none;
+  /* 線・面はどれも文字の色から作る（3 つのテーマで同じ濃さの差になる） */
+  --pv-line: color-mix(in srgb, var(--skin-text-primary) 9%, transparent);
+  --pv-hover: color-mix(in srgb, var(--skin-text-primary) 6%, transparent);
+  --pv-dim: color-mix(in srgb, var(--skin-text-secondary) 72%, transparent);
+  --pv-accent-soft: color-mix(in srgb, var(--skin-accent) 16%, transparent);
+}
+
+/* 検索欄・並び替え・フィルターのバー。メニューが下の一覧に隠れないよう手前に重ねる */
+.pv-bar {
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--pv-line);
+}
+
+.pv-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.pv-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.pv-provider,
+.pv-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.pv-message {
+  margin: auto;
+  padding: 24px;
+  color: var(--skin-text-secondary);
+  text-align: center;
+}
+.pv-message--error { color: #e5484d; }
+
+/* ボタン */
+.pv-btn,
+.pv-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pv-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--skin-text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.pv-icon-btn { width: 28px; padding: 0; justify-content: center; }
+.pv-btn svg,
+.pv-icon-btn svg { width: 14px; height: 14px; }
+.pv-btn:hover:not(:disabled),
+.pv-icon-btn:hover:not(:disabled) { background: var(--pv-hover); }
+.pv-btn:disabled,
+.pv-icon-btn:disabled { opacity: 0.35; cursor: default; }
+.pv-btn:focus-visible,
+.pv-icon-btn:focus-visible,
+.pv-copy:focus-visible,
+.pv-link:focus-visible {
+  outline: 2px solid var(--skin-accent);
+  outline-offset: 1px;
+}
+
+/* 画面の下の知らせ */
+.pv-notice {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  z-index: 30;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border: 1px solid var(--pv-line);
+  border-radius: 8px;
+  background: var(--skin-bg-elevated);
+  color: var(--skin-text-primary);
+  font-size: 12.5px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+}
+
+/* スクロールバーは細く、テーマの色に合わせる（既定の明るい帯を出さない） */
+.pv-scroll,
+.pv-reader__body {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--skin-text-primary) 24%, transparent) transparent;
+}
+
+/* 上のバーの、サムネイルの大きさのスライダー。両脇の小さな四角と大きな四角で、どちらが大きいかを示す */
+.pv-size {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  color: var(--skin-text-secondary);
+  cursor: pointer;
+}
+.pv-size__icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  opacity: 0.8;
+}
+.pv-size__icon--small {
+  width: 12px;
+  height: 12px;
+}
+/* 間隔のスライダーは、サムネイルの大きさより控えめに（短く・右に今の値） */
+.pv-size--gap {
+  padding-left: 2px;
+}
+.pv-size__range--gap {
+  width: 72px !important;
+}
+.pv-size__value {
+  min-width: 2ch;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.pv-size__range {
+  width: 110px;
+  margin: 0;
+  accent-color: var(--skin-accent);
+  cursor: pointer;
+}
