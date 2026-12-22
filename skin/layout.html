@@ -65,7 +65,7 @@
       </media-provider>
 
       <!-- 詳細の画面。一覧の上に重ねる（一覧は下で選択の位置に付いてくる） -->
-      <div v-if="detail.open" class="pv-detail" data-act="detail">
+      <div v-if="detail.open" class="pv-detail" data-act="detail" @wheel="onDetailWheel($event)">
         <div class="pv-detail__head">
           <button class="pv-btn" data-act="detail-back" @click="closeDetail()">
             <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>

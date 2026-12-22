@@ -15,7 +15,7 @@ A skin for reading the prompts of AI-generated images. It lays the images out in
 - Switch between "Structured Data" (chunks) and "Source Text" (the original text), as in the side panel of the default view. Your choice is remembered
 - Copy the prompt, the negative prompt or the seed with their own buttons. "Copy all" copies everything in a form that a generation tool (A1111 and others) can load, settings included, when pasted into its prompt box
 - Click the model name to show only the images made with that model
-- Double-click an image to show the original file large inside the same tab (the side column stays). The round arrows on either side of the image go to the previous / next image
+- Double-click an image to show the original file large inside the same tab (the side column stays). The mouse wheel, or the round arrows on either side of the image, go to the previous / next image
 - The search box, sorting, filters and the left panel are the same as in the default view
 
 There is no prompt editing. The skin is for reading only.
@@ -32,6 +32,7 @@ The side column shows what the AI Meta extensions ("AI Meta — Stable Diffusion
 | Double-click an image | Show it large inside the same tab |
 | <kbd>←</kbd> <kbd>→</kbd> | Select the previous / next image |
 | <kbd>↑</kbd> <kbd>↓</kbd> | Select the image above / below (the previous / next image while one is shown large) |
+| Mouse wheel (while shown large) | Down for the next image, up for the previous one |
 | <kbd>Home</kbd> <kbd>End</kbd> | Go to the first / last image |
 | <kbd>Enter</kbd> | Show the selected image large (while one is shown large: open it in the viewer) |
 | <kbd>Esc</kbd> | Go back to the grid |

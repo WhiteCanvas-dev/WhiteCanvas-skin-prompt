@@ -13,5 +13,5 @@ return {
   // 右の欄
   reader, view, showNegative, showParams, copy, copyTag, copied, filterByModel, promptMode, setPromptMode,
   // 詳細の画面
-  detail, closeDetail, stepDetail, detailPosition, detailSrc, detailThumbSrc, fullLoadedId, onFullLoad,
+  detail, closeDetail, stepDetail, onDetailWheel, detailPosition, detailSrc, detailThumbSrc, fullLoadedId, onFullLoad,
 }

@@ -47,6 +47,38 @@ function stepDetail(dir) {
   focusRoot()
 }
 
+// ホイールで前後の 1 枚へ（下 = 次・上 = 前）。
+// マウスは 1 目盛りが 1 回の大きな値で来るので、値の大きさによらず 1 枚だけ送る。
+// トラックパッドは小さな値が続けて来るので、たまった分で 1 枚送る
+const WHEEL_NOTCH = 50
+const WHEEL_STEP = 100
+// トラックパッドを強くはじいたときに何十枚も飛ばないよう、送る間隔に下限を置く
+const WHEEL_MIN_INTERVAL = 60
+let _wheelAcc = 0
+let _wheelLastAt = 0
+let _wheelSteppedAt = 0
+function onDetailWheel(ev) {
+  // Ctrl + ホイールは拡大・縮小の操作なので取らない
+  if (ev.ctrlKey || ev.metaKey) return
+  ev.preventDefault()
+  const delta = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY
+  if (delta === 0) return
+  const now = performance.now()
+  // 間が空いた・向きが変わったら、前の残りを持ち越さない
+  if (now - _wheelLastAt > 200 || _wheelAcc * delta < 0) _wheelAcc = 0
+  _wheelLastAt = now
+  // deltaMode が 0 以外（行・ページ単位）は、1 回で 1 目盛り
+  const notch = ev.deltaMode !== 0 || Math.abs(delta) >= WHEEL_NOTCH
+  if (!notch) {
+    _wheelAcc += delta
+    if (Math.abs(_wheelAcc) < WHEEL_STEP) return
+  }
+  _wheelAcc = 0
+  if (now - _wheelSteppedAt < WHEEL_MIN_INTERVAL) return
+  _wheelSteppedAt = now
+  stepDetail(delta > 0 ? 1 : -1)
+}
+
 const detailPosition = computed(function () {
   return selected.value >= 0 ? tr('detail.position', { index: selected.value + 1, total: provTotal.value }) : ''
 })

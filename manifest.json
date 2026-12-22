@@ -1,7 +1,7 @@
 {
   "id": "skin-prompt",
   "name": "Prompt View",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "0.1.7",
   "description": "AI 生成画像を並べて、選んだ 1 枚のプロンプトと生成の設定を右の欄で読むスキン。開かずに次々と確かめられます。",
   "descriptionKey": "promptview.manifest.description",
