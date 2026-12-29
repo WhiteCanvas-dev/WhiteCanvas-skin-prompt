@@ -255,6 +255,7 @@ const selectedAbsent = computed(function () { return absentKind(selectedItem.val
 
 // 別の一覧になった（検索・並びを変えた）ら先頭へ。選択は外し、先頭の 1 枚を選び直す（下の watch）
 function onNewList() {
+  _released.value = false
   selected.value = -1
   if (_restoring) return
   scrollTop.value = 0
@@ -263,14 +264,17 @@ function onNewList() {
 
 // 画面の状態を戻し終わったか（戻す前に先頭を選ぶと、戻した選択を上書きしてしまう）
 const _restoredFlag = ref(false)
+// 利用者が Esc で選択を外したか（外した直後に、先頭の 1 枚を選び直さないため）
+const _released = ref(false)
 
 // 何も選んでいないときは先頭の 1 枚を選ぶ（開いてすぐ右の欄にプロンプトが出るように）
 watch(function () { return [provTotal.value, selected.value, _restoredFlag.value] }, function () {
-  if (_restoredFlag.value && selected.value < 0 && provTotal.value > 0) selected.value = 0
+  if (_restoredFlag.value && !_released.value && selected.value < 0 && provTotal.value > 0) selected.value = 0
 })
 
 function selectIndex(index, opts) {
   if (index < 0 || index >= provTotal.value) return
+  _released.value = false
   selected.value = index
   if (!opts || opts.reveal !== false) ensureVisible(index)
   scheduleSaveViewState()
@@ -335,6 +339,8 @@ function onKey(ev) {
     selectIndex(Math.max(0, Math.min(total - 1, to)))
     ev.preventDefault()
   }
+  // 選択を外したあとの矢印は、見えている先頭から選び直す
+  if (selected.value < 0 && ev.key.indexOf('Arrow') === 0) { move(firstVisibleIndex()); return }
   // 詳細の画面では上下も前後の 1 枚（列が見えていないので）
   const vertical = detail.open ? 1 : n
   switch (ev.key) {
@@ -353,6 +359,7 @@ function onKey(ev) {
       break
     case 'Escape':
       if (detail.open) { closeDetail(); ev.preventDefault() }
+      else if (selected.value >= 0) { _released.value = true; selected.value = -1 }
       break
   }
 }

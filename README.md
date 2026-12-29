@@ -35,7 +35,7 @@ The side column shows what the AI Meta extensions ("AI Meta — Stable Diffusion
 | Mouse wheel (while shown large) | Down for the next image, up for the previous one |
 | <kbd>Home</kbd> <kbd>End</kbd> | Go to the first / last image |
 | <kbd>Enter</kbd> | Show the selected image large (while one is shown large: open it in the viewer) |
-| <kbd>Esc</kbd> | Go back to the grid |
+| <kbd>Esc</kbd> | Go back to the grid from the detail view / clear the selection in the grid |
 | Right-click an image | The same context menu as in the default view |
 
 While an image is shown large, <kbd>Alt</kbd>+<kbd>←</kbd> (back) also returns to the grid. "Open in the viewer" opens it in the regular viewer.
